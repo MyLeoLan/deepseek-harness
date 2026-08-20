@@ -84,8 +84,19 @@ function callToolUncached(
   exec: ToolExecution,
   opts: ToolBridgeOptions,
 ) {
+  // Forward the session working directory through `_meta` so a shared stdio
+  // MCP server (spawned once, serving many sessions) can resolve per-session
+  // context such as the project directory instead of relying on the process cwd.
+  const cwd = exec.agent?.session.header.cwd
   return client.request(
-    { method: 'tools/call', params: { name: rawName, arguments: args } },
+    {
+      method: 'tools/call',
+      params: {
+        name: rawName,
+        arguments: args,
+        ...(cwd ? { _meta: { cwd } } : {}),
+      },
+    },
     RawCallToolResultSchema,
     {
       signal: exec.signal,
